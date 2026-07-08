@@ -4,10 +4,13 @@ A dark, self-hosted [Homepage](https://gethomepage.dev) dashboard template with 
 
 Designed to work as your browser's new-tab page and as an iOS home-screen web app, with all service links going through [Tailscale MagicDNS](https://tailscale.com/kb/1081/magicdns) so raw tailnet IPs never appear in your UI.
 
-<!-- Add your own screenshots here, e.g.:
 ![Desktop](docs/screenshot-desktop.png)
--->
 
+<details>
+<summary>Mobile (inline Ask AI card)</summary>
+
+<img src="docs/screenshot-mobile.png" width="360" alt="Mobile">
+</details>
 
 ## Features
 
