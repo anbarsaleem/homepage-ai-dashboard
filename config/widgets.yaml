@@ -1,0 +1,32 @@
+# Three search bars. custom.js enhances these by index (0=Google, 1=YouTube, 2=Amazon)
+# and gives each one a working submit button with a brand icon.
+# If you change the order or count here, update the SEARCH_URLS / HOME_URLS
+# arrays at the top of custom.js to match.
+- search:
+    provider: google
+    target: _blank
+
+- search:
+    provider: custom
+    url: https://www.youtube.com/results?search_query=
+    target: _blank
+
+- search:
+    provider: custom
+    url: https://www.amazon.com/s?k=
+    target: _blank
+
+- datetime:
+    text_size: xl
+    format:
+      dateStyle: long
+      timeStyle: short
+      hour12: true
+
+# Set your own coordinates and timezone: https://open-meteo.com/
+- openmeteo:
+    label: Weather
+    latitude: 40.7128
+    longitude: -74.0060
+    timezone: America/New_York
+    units: imperial

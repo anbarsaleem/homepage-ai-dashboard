@@ -1,0 +1,105 @@
+# ─────────────────────────────────────────────────────────────────────────────
+# IMPORTANT — two kinds of URLs are used below:
+#
+#   href:        opened by YOUR BROWSER. Use Tailscale MagicDNS names here so
+#                raw tailnet IPs never appear in links or your address bar.
+#
+#   widget.url / ping:  fetched by the HOMEPAGE CONTAINER (server-side). The
+#                container usually can't resolve MagicDNS names, so use
+#                localhost (for services on the same host) or a plain IP.
+#
+# API keys and passwords come from .env via {{HOMEPAGE_VAR_*}} substitution.
+# ─────────────────────────────────────────────────────────────────────────────
+
+- Media:
+    - Jellyfin:
+        href: http://nas.your-tailnet.ts.net:8096
+        icon: jellyfin.png
+        description: Media server
+        ping: http://localhost:8096
+    - Jellyseerr:
+        href: http://nas.your-tailnet.ts.net:5055
+        icon: jellyseerr.png
+        description: Media requests
+        widget:
+          type: jellyseerr
+          url: http://localhost:5055
+          key: "{{HOMEPAGE_VAR_JELLYSEERR_KEY}}"
+    - Navidrome:
+        href: http://nas.your-tailnet.ts.net:4533
+        icon: navidrome.png
+        description: Music streaming
+        ping: http://localhost:4533
+
+- Arr Stack:
+    - Sonarr:
+        href: http://nas.your-tailnet.ts.net:8989
+        icon: sonarr.png
+        description: TV series
+        widget:
+          type: sonarr
+          url: http://localhost:8989
+          key: "{{HOMEPAGE_VAR_SONARR_KEY}}"
+    - Radarr:
+        href: http://nas.your-tailnet.ts.net:7878
+        icon: radarr.png
+        description: Movies
+        widget:
+          type: radarr
+          url: http://localhost:7878
+          key: "{{HOMEPAGE_VAR_RADARR_KEY}}"
+    - Lidarr:
+        href: http://nas.your-tailnet.ts.net:8686
+        icon: lidarr.png
+        description: Music
+        widget:
+          type: lidarr
+          url: http://localhost:8686
+          key: "{{HOMEPAGE_VAR_LIDARR_KEY}}"
+    - Prowlarr:
+        href: http://nas.your-tailnet.ts.net:9696
+        icon: prowlarr.png
+        description: Indexer manager
+        widget:
+          type: prowlarr
+          url: http://localhost:9696
+          key: "{{HOMEPAGE_VAR_PROWLARR_KEY}}"
+
+- Downloads:
+    - qBittorrent:
+        href: http://nas.your-tailnet.ts.net:8080
+        icon: qbittorrent.png
+        description: Torrent client
+        ping: http://localhost:8080
+    - slskd:
+        href: http://nas.your-tailnet.ts.net:5030
+        icon: slskd.png
+        description: Soulseek client
+        ping: http://localhost:5030
+
+- AI Stack:
+    - Open WebUI:
+        href: http://ai-server.your-tailnet.ts.net:3000
+        icon: open-webui.png
+        description: Chat interface
+        ping: http://100.64.0.2:3000 # tailnet IP of your AI server
+    - "llama.cpp":
+        href: http://ai-server.your-tailnet.ts.net:8020
+        icon: mdi-brain
+        description: Local LLM API
+        ping: http://100.64.0.2:8020 # tailnet IP of your AI server
+
+- Infrastructure:
+    - AdGuard Home:
+        href: http://pi.your-tailnet.ts.net
+        icon: adguard-home.png
+        description: DNS ad-blocker
+        widget:
+          type: adguard
+          url: http://100.64.0.3 # tailnet IP of your AdGuard host
+          username: "{{HOMEPAGE_VAR_ADGUARD_USERNAME}}"
+          password: "{{HOMEPAGE_VAR_ADGUARD_PASSWORD}}"
+    - NAS Management:
+        href: https://nas.your-tailnet.ts.net:9999
+        icon: mdi-nas
+        description: NAS admin UI

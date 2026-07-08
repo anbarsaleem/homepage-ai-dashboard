@@ -1,0 +1,21 @@
+title: My Dashboard
+favicon: https://cdn.jsdelivr.net/gh/walkxcode/dashboard-icons/png/homepage.png
+theme: dark
+color: cyan
+headerStyle: clean
+layout:
+  Media:
+    style: row
+    columns: 3
+  Arr Stack:
+    style: row
+    columns: 4
+  Downloads:
+    style: row
+    columns: 4
+  AI Stack:
+    style: row
+    columns: 2
+  Infrastructure:
+    style: row
+    columns: 5

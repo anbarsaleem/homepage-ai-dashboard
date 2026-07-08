@@ -1,0 +1,20 @@
+services:
+  homepage:
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    # Host networking lets widgets reach sibling containers via localhost.
+    # If you prefer bridge networking, remove this and add: ports: ["3000:3000"]
+    network_mode: host
+    env_file: .env
+    volumes:
+      - ./config:/app/config
+    restart: unless-stopped
+    # Optional: keep Homepage lightweight on shared hardware (NAS, Pi, etc.)
+    deploy:
+      resources:
+        limits:
+          cpus: 0.50
+          memory: 256M
+        reservations:
+          cpus: 0.05
+          memory: 64M

@@ -1,0 +1,10 @@
+- Quick Links:
+    - GitHub:
+        - abbr: GH
+          href: https://github.com/yourusername
+    - NAS Management:
+        - abbr: NAS
+          href: https://nas.your-tailnet.ts.net:9999
+    - Tailscale Admin:
+        - abbr: TS
+          href: https://login.tailscale.com/admin/machines
