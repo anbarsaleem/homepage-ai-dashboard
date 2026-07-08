@@ -46,7 +46,7 @@ Designed to work as your browser's new-tab page and as an iOS home-screen web ap
 1. **Clone and configure secrets**
 
    ```bash
-   git clone https://github.com/yourusername/homepage-ai-dashboard.git
+   git clone https://github.com/anbarsaleem/homepage-ai-dashboard.git
    cd homepage-ai-dashboard
    cp .env.example .env
    # edit .env: set HOMEPAGE_ALLOWED_HOSTS and your API keys
