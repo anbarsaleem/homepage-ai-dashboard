@@ -19,3 +19,6 @@ layout:
   Infrastructure:
     style: row
     columns: 5
+  Virtualization Admin:
+    style: row
+    columns: 3

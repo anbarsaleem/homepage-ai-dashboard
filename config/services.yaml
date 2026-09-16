@@ -103,3 +103,24 @@
         href: https://nas.your-tailnet.ts.net:9999
         icon: mdi-nas
         description: NAS admin UI
+
+- Virtualization Admin:
+    - Proxmox VE:
+        href: https://pve.your-tailnet.ts.net:8006
+        icon: proxmox.png
+        description: Hypervisor - nodes, LXCs and VMs
+        widget:
+          type: proxmox
+          url: https://100.64.0.4:8006 # tailnet IP of your Proxmox node
+          username: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_ID}}"
+          password: "{{HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET}}"
+    - Prometheus:
+        href: http://pve.your-tailnet.ts.net:9090
+        icon: prometheus.png
+        description: Metrics store (LXC guest)
+        ping: http://100.64.0.5:9090 # tailnet IP of your metrics guest
+    - Node Exporter:
+        href: http://pve.your-tailnet.ts.net:9100/metrics
+        icon: prometheus.png
+        description: Hypervisor host metrics
+        ping: http://100.64.0.4:9100 # tailnet IP of your Proxmox node

@@ -20,6 +20,7 @@ Designed to work as your browser's new-tab page and as an iOS home-screen web ap
 - **Service widgets**: Sonarr/Radarr/Lidarr/Prowlarr, Jellyseerr, AdGuard Home stats, and more
 - **Weather + datetime** via OpenMeteo (no API key needed)
 - **Mobile-first fixes** for iOS Safari standalone mode (safe-area insets, no tap highlights, no input auto-zoom)
+- **Virtualization admin**: Proxmox VE node/guest stats via a read-only API token, plus Prometheus and node-exporter links
 - **No secrets in git** — API keys and passwords live in a gitignored `.env`
 
 ## Repo layout
@@ -106,6 +107,32 @@ The same logic applies in `custom.js`: `AI_URL` is fetched by the browser, so a 
 ## Customizing the search bars
 
 The three search widgets in `widgets.yaml` are enhanced *by position* in `custom.js`. To change a search engine, update the matching index in `SEARCH_URLS`/`HOME_URLS` and swap the icon SVG (`googleSvg`/`ytSvg`/`amzSvg`). Icons are inlined SVGs sized `w-3 h-3` and greyscaled by `custom.css` — keep `class="text-white w-3 h-3" height="1em" width="1em"` on any replacement so it fits the button.
+
+## Virtualization admin
+
+The bottom section of the dashboard surfaces a Proxmox VE host and the guests running on it.
+
+The Proxmox widget needs a **read-only** API token — never your root password. On the Proxmox node:
+
+```bash
+pveum user add homepage@pve --comment "Homepage dashboard (read-only)"
+pveum aclmod / -user homepage@pve -role PVEAuditor
+pveum user token add homepage@pve dashboard --privsep 0
+```
+
+Copy the printed secret into `.env` as `HOMEPAGE_VAR_PROXMOX_TOKEN_SECRET`, then
+`docker compose up -d --force-recreate`. `PVEAuditor` grants read-only access, so a
+leaked token cannot start, stop, or delete a guest.
+
+Two details worth knowing:
+
+- Proxmox serves **HTTPS on 8006 with a self-signed certificate**. Homepage rejects it by
+  default; either add the node's CA to the container's trust store or set
+  `HOMEPAGE_ALLOWED_HOSTS` and run the widget against an IP as shown in
+  [the two-URL pattern](#the-two-url-pattern-tailscale).
+- The `ping`/`widget.url` entries use plain IPs on purpose — the container generally cannot
+  resolve MagicDNS names, while `href` stays a MagicDNS name so your browser never shows a
+  raw tailnet IP.
 
 ## Security notes
 
