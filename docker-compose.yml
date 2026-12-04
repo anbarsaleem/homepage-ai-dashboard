@@ -1,6 +1,7 @@
 services:
   homepage:
-    image: ghcr.io/gethomepage/homepage:latest
+    # Pinned so updates are deliberate. Re-run scripts/patch-document.sh after bumping.
+    image: ghcr.io/gethomepage/homepage:v2.9.1
     container_name: homepage
     # Host networking lets widgets reach sibling containers via localhost.
     # If you prefer bridge networking, remove this and add: ports: ["3000:3000"]
