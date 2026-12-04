@@ -21,6 +21,7 @@ Designed to work as your browser's new-tab page and as an iOS home-screen web ap
 - **Weather + datetime** via OpenMeteo (no API key needed)
 - **Mobile-first fixes** for iOS Safari standalone mode (safe-area insets, no tap highlights, no input auto-zoom)
 - **Virtualization admin**: Proxmox VE node/guest stats via a read-only API token, plus Prometheus and node-exporter links
+- **Homelab Health cards**: live PromQL counters at the top of the page (machines down, failed services, reboots, pending updates, temperatures, disk fill, RAID, out-of-memory kills) and an optional **Rex Agents** card for coding agents running in [Rex](https://www.superlogical.com/rex)
 - **No secrets in git** — API keys and passwords live in a gitignored `.env`
 
 ## Repo layout
@@ -30,6 +31,8 @@ Designed to work as your browser's new-tab page and as an iOS home-screen web ap
 ├── .env.example              # Copy to .env, fill in your values
 ├── scripts/
 │   └── patch-document.sh     # Enables custom.js loading (see below)
+├── extras/
+│   └── rex-metrics/          # Optional exporter behind the Rex Agents card
 └── config/
     ├── settings.yaml         # Title, theme, section layout
     ├── widgets.yaml          # Search bars, datetime, weather
@@ -133,6 +136,38 @@ Two details worth knowing:
 - The `ping`/`widget.url` entries use plain IPs on purpose — the container generally cannot
   resolve MagicDNS names, while `href` stays a MagicDNS name so your browser never shows a
   raw tailnet IP.
+
+## Homelab Health cards
+
+The first section of the dashboard is a quick health read-out built on Homepage's
+[`prometheusmetric`](https://gethomepage.dev/widgets/services/prometheusmetric/) widget. Each card
+runs up to four PromQL queries against your Prometheus and links to a Grafana dashboard for the detail.
+
+| Card | Shows | Healthy looks like |
+|---|---|---|
+| Homelab | machines down, failed systemd services, reboots needed, apt updates pending | 0, 0, 0, a small number |
+| Hardware | hottest physical sensor, fullest disk, RAID problems, out-of-memory kills in 24 h | under 70 °C, under 85%, 0, 0 |
+| Rex Agents | agents waiting on you, working, done, local LLM reachable (1 or 0) | 0 waiting |
+
+What it needs:
+
+- **Prometheus scraping node_exporter** on each machine. Set `url` in each card to your
+  Prometheus address (a plain IP, per [the two-URL pattern](#the-two-url-pattern-tailscale)) and
+  point `href` at your Grafana dashboards.
+- **Pending updates and reboots** come from the apt textfile collector that Debian and Ubuntu's
+  `prometheus-node-exporter` package installs. Machines without it are simply not counted.
+- **Failed services** ignores a regex of services that fail harmlessly everywhere (for example
+  `openipmi` on hardware without IPMI, or `binfmt-support` inside LXC containers). Edit the
+  `name!~"..."` part of the query to match your homelab, or better, mask those services.
+- **Hardware** excludes containers with `role!="container"`, since LXC guests report their host's
+  sensors. See [extras/rex-metrics/README.md](extras/rex-metrics/README.md#prometheus-labels-used-by-the-dashboard-cards)
+  for the `role` label.
+- **Rex Agents** needs the optional [rex-metrics](extras/rex-metrics/) exporter on your Rex server.
+  Delete the card if you don't use Rex. Rex has no web client to embed, so the card is a status
+  read-out: answer agents in the Rex app on your Mac, iPhone or iPad.
+
+Homepage shows the raw number, so a card can't turn red on its own. Treat any non-zero
+"down", "failed" or "problems" value as a prompt to open the dashboard.
 
 ## Security notes
 
