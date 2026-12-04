@@ -1,0 +1,127 @@
+#!/usr/bin/env bash
+# rex-metrics: export Rex agent state, per-pane resource use and local-model reachability
+# as Prometheus metrics through node_exporter's textfile collector.
+# Runs as the agent user (it needs the agent's Rex socket). One pass every $INTERVAL seconds.
+set -uo pipefail
+
+OUT_DIR="${REX_METRICS_DIR:-/var/lib/node_exporter/textfile}"
+INTERVAL="${REX_METRICS_INTERVAL:-15}"
+MODEL_URL="${LOCAL_LLM_BASE:-http://localhost:8080}"
+MODEL_NAME="${LOCAL_LLM_NAME:-local}"
+STATES="idle working blocked done error"
+
+esc() { local s=${1//\\/\\\\}; s=${s//\"/\\\"}; printf '%s' "${s//$'\n'/ }"; }
+
+one_pass() {
+  local tmp="$OUT_DIR/rex.prom.$$" now ps_dump
+  now=$(date +%s)
+  ps_dump=$(ps -eo pid=,ppid=,rss=,times= 2>/dev/null)
+  declare -A count=()
+  for s in $STATES; do count[$s]=0; done
+
+  {
+    echo "# HELP rex_up 1 if the Rex server answered this pass."
+    echo "# TYPE rex_up gauge"
+    local sessions_json
+    if ! sessions_json=$(rex ls --json 2>/dev/null); then
+      echo "rex_up 0"
+    else
+      echo "rex_up 1"
+      local n_sessions n_panes=0
+      n_sessions=$(jq '.sessions | length' <<<"$sessions_json")
+      echo "# HELP rex_sessions Rex sessions on this server."
+      echo "# TYPE rex_sessions gauge"
+      echo "rex_sessions $n_sessions"
+
+      echo "# HELP rex_agent_state 1 for each program-status record a pane reports (OSC 7501)."
+      echo "# TYPE rex_agent_state gauge"
+      echo "# HELP rex_agent_state_since_timestamp_seconds When the pane's status record last changed."
+      echo "# TYPE rex_agent_state_since_timestamp_seconds gauge"
+      echo "# HELP rex_pane_memory_bytes Resident memory of every process in the pane."
+      echo "# TYPE rex_pane_memory_bytes gauge"
+      echo "# HELP rex_pane_cpu_seconds_total CPU time used by the pane's live processes."
+      echo "# TYPE rex_pane_cpu_seconds_total counter"
+      echo "# HELP rex_pane_processes Processes running in the pane."
+      echo "# TYPE rex_pane_processes gauge"
+
+      local sid slabel
+      while IFS=$'\t' read -r sid slabel; do
+        [ -n "$sid" ] || continue
+        local blocks
+        blocks=$(rex block ls -s "$sid" --json 2>/dev/null) || continue
+        local bid blabel
+        while IFS=$'\t' read -r bid blabel; do
+          [ -n "$bid" ] || continue
+          n_panes=$((n_panes + 1))
+          local proc status root prog L
+          proc=$(rex block call -s "$sid" -b "$bid" process 2>/dev/null || echo '{}')
+          status=$(rex block call -s "$sid" -b "$bid" program_status 2>/dev/null || echo '{}')
+          root=$(jq -r '.child.pid // empty' <<<"$proc")
+          prog=$(jq -r '.foreground.name // .child.name // "none"' <<<"$proc")
+          L="session=\"$(esc "$slabel")\",pane=\"$(esc "$blabel")\""
+
+          # Status records (top-level ids only, so child task records do not double count).
+          while IFS=$'\t' read -r app state kind updated; do
+            [ -n "$state" ] || continue
+            echo "rex_agent_state{$L,app=\"$(esc "$app")\",state=\"$state\",kind=\"$kind\"} 1"
+            local since=""
+            [ -n "$updated" ] && since=$(date -d "$updated" +%s 2>/dev/null || true)
+            [ -n "$since" ] && echo "rex_agent_state_since_timestamp_seconds{$L,app=\"$(esc "$app")\"} $since"
+            [ -n "${count[$state]+x}" ] && count[$state]=$((count[$state] + 1))
+          done < <(jq -r '.records[]? | select((.id // "") | contains("/") | not)
+                     | [(.effective_app // .app // "unknown"), .state, (.kind // ""), (.updated_at // "")] | @tsv' <<<"$status" 2>/dev/null)
+
+          if [ -n "$root" ]; then
+            awk -v root="$root" -v L="$L" -v prog="$(esc "$prog")" '
+              { pid[NR]=$1; ppid[$1]=$2; rss[$1]=$3; cpu[$1]=$4 }
+              END {
+                inset[root]=1; changed=1
+                while (changed) { changed=0
+                  for (i in pid) { p=pid[i]; if (!(p in inset) && (ppid[p] in inset)) { inset[p]=1; changed=1 } } }
+                m=0; c=0; n=0
+                for (p in inset) if (p in rss) { m+=rss[p]*1024; c+=cpu[p]; n++ }
+                printf "rex_pane_memory_bytes{%s,program=\"%s\"} %d\n", L, prog, m
+                printf "rex_pane_cpu_seconds_total{%s,program=\"%s\"} %d\n", L, prog, c
+                printf "rex_pane_processes{%s,program=\"%s\"} %d\n", L, prog, n
+              }' <<<"$ps_dump"
+          fi
+        done < <(jq -r '.blocks[] | [.block_id, (.label // .block_id)] | @tsv' <<<"$blocks")
+      done < <(jq -r '.sessions[] | [.session_id, (.label // .session_id)] | @tsv' <<<"$sessions_json")
+
+      echo "# HELP rex_panes Panes (blocks) across all sessions."
+      echo "# TYPE rex_panes gauge"
+      echo "rex_panes $n_panes"
+      echo "# HELP rex_agents Panes reporting each program state."
+      echo "# TYPE rex_agents gauge"
+      for s in $STATES; do echo "rex_agents{state=\"$s\"} ${count[$s]}"; done
+    fi
+
+    # Local model on the PC: reachable, latency, busy.
+    local probe code secs busy
+    probe=$(curl -s -o /dev/null -w '%{http_code} %{time_total}' -m 3 "$MODEL_URL/health" 2>/dev/null || true)
+    code=${probe%% *}; secs=${probe##* }
+    echo "# HELP local_model_up 1 if the local LLM server answered /health with 200."
+    echo "# TYPE local_model_up gauge"
+    if [ "$code" = "200" ]; then
+      echo "local_model_up{target=\"$MODEL_NAME\"} 1"
+      echo "# HELP local_model_health_latency_seconds Time for the /health round trip."
+      echo "# TYPE local_model_health_latency_seconds gauge"
+      echo "local_model_health_latency_seconds{target=\"$MODEL_NAME\"} $secs"
+      busy=$(curl -s -m 3 "$MODEL_URL/slots" 2>/dev/null | jq '[.[]? | select(.is_processing)] | length' 2>/dev/null || true)
+      if [ -n "$busy" ]; then
+        echo "# HELP local_model_slots_busy Slots currently generating."
+        echo "# TYPE local_model_slots_busy gauge"
+        echo "local_model_slots_busy{target=\"$MODEL_NAME\"} $busy"
+      fi
+    else
+      echo "local_model_up{target=\"$MODEL_NAME\"} 0"
+    fi
+
+    echo "# HELP rex_metrics_last_run_timestamp_seconds When rex-metrics last finished a pass."
+    echo "# TYPE rex_metrics_last_run_timestamp_seconds gauge"
+    echo "rex_metrics_last_run_timestamp_seconds $now"
+  } > "$tmp" && mv -f "$tmp" "$OUT_DIR/rex.prom"
+}
+
+if [ "${1:-}" = "--once" ]; then one_pass; exit; fi
+while :; do one_pass; sleep "$INTERVAL"; done

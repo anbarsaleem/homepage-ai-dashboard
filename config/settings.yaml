@@ -4,6 +4,9 @@ theme: dark
 color: cyan
 headerStyle: clean
 layout:
+  Homelab Health:
+    style: row
+    columns: 3
   Media:
     style: row
     columns: 3

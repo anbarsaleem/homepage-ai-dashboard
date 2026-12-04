@@ -11,6 +11,71 @@
 # API keys and passwords come from .env via {{HOMEPAGE_VAR_*}} substitution.
 # ─────────────────────────────────────────────────────────────────────────────
 
+- Homelab Health:
+    - Homelab:
+        href: http://metrics.your-tailnet.ts.net:3000/d/homelab-health/homelab-health
+        icon: grafana.png
+        description: All zeros = healthy. Tap for the full dashboard
+        widget:
+          type: prometheusmetric
+          url: http://100.64.0.5:9090 # tailnet or LAN IP of your Prometheus
+          refreshInterval: 30000
+          metrics:
+            - label: Machines down
+              query: count(up{job="node"} == 0) or vector(0)
+            - label: Failed services
+              # services that always fail harmlessly on your nodes (e.g. inside LXCs) go in this regex
+              query: count(node_systemd_unit_state{state="failed",name!~"openipmi.service|binfmt-support.service"} == 1) or vector(0)
+            - label: Reboots needed
+              query: count(node_reboot_required == 1) or vector(0)
+            - label: Updates pending
+              query: sum(apt_upgrades_pending) or vector(0)
+    - Hardware:
+        href: http://metrics.your-tailnet.ts.net:3000/d/homelab-health/homelab-health
+        icon: mdi-thermometer
+        description: Physical machines, disks and RAID
+        widget:
+          type: prometheusmetric
+          url: http://100.64.0.5:9090 # tailnet or LAN IP of your Prometheus
+          refreshInterval: 30000
+          metrics:
+            - label: Hottest sensor
+              # role label marks containers, which only mirror their host's sensors
+              query: max(node_hwmon_temp_celsius{role!="container"})
+              format:
+                type: number
+                suffix: " °C"
+                options:
+                  maximumFractionDigits: 0
+            - label: Fullest disk
+              query: 100 * max(1 - node_filesystem_avail_bytes{fstype=~"ext4|xfs|btrfs"} / node_filesystem_size_bytes{fstype=~"ext4|xfs|btrfs"})
+              format:
+                type: number
+                suffix: "%"
+                options:
+                  maximumFractionDigits: 0
+            - label: RAID problems
+              query: (sum(node_md_degraded) or vector(0)) + (sum(node_md_disks{state="failed"}) or vector(0))
+            - label: OOM kills (24h)
+              query: round(sum(increase(node_vmstat_oom_kill[24h])) or vector(0))
+    - Rex Agents:
+        href: http://metrics.your-tailnet.ts.net:3000/d/rex-agents/rex-agents
+        icon: mdi-robot-outline
+        description: Coding agents. Answer them in the Rex app
+        widget:
+          type: prometheusmetric
+          url: http://100.64.0.5:9090 # tailnet or LAN IP of your Prometheus
+          refreshInterval: 15000
+          metrics:
+            - label: Waiting on you
+              query: sum(rex_agents{state="blocked"}) or vector(0)
+            - label: Working
+              query: sum(rex_agents{state="working"}) or vector(0)
+            - label: Done
+              query: sum(rex_agents{state="done"}) or vector(0)
+            - label: Local LLM (1 = up)
+              query: max(local_model_up) or vector(0)
+
 - Media:
     - Jellyfin:
         href: http://nas.your-tailnet.ts.net:8096
