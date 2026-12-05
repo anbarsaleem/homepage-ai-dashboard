@@ -102,7 +102,7 @@ The same logic applies in `custom.js`: `AI_URL` is fetched by the browser, so a 
 
 - Streams via SSE from any OpenAI-compatible chat completions endpoint
 - Strips `<think>…</think>` blocks emitted by reasoning models (Qwen, DeepSeek-R1), including unterminated ones mid-stream
-- Renders markdown with [marked](https://github.com/markedjs/marked) loaded from jsDelivr (falls back to escaped plain text if the CDN is unreachable)
+- Renders markdown with [marked](https://github.com/markedjs/marked), sanitized by [DOMPurify](https://github.com/cure53/DOMPurify). Both load from jsDelivr at pinned versions with Subresource Integrity hashes (falls back to escaped plain text if either is unreachable)
 - Desktop: `/` opens the modal (ignored while typing in any input), `Esc` closes
 - Mobile (≤768px): renders as an inline card below the widgets instead — no floating button to get clipped by the home indicator
 - The endpoint must allow CORS from your dashboard origin. `llama-server` allows all origins by default; for Ollama set `OLLAMA_ORIGINS`.
@@ -188,4 +188,4 @@ Homepage shows the raw number, so a card can't turn red on its own. Treat any no
 
 ## Credits
 
-Built on [gethomepage/homepage](https://gethomepage.dev). Icons from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Markdown by [marked](https://github.com/markedjs/marked).
+Built on [gethomepage/homepage](https://gethomepage.dev). Icons from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons). Markdown by [marked](https://github.com/markedjs/marked), sanitized by [DOMPurify](https://github.com/cure53/DOMPurify).

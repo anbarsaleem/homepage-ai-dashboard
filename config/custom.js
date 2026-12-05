@@ -108,25 +108,53 @@
   }
 
   // ── Markdown library loader ──
+  // Exact versions with Subresource Integrity hashes: the browser refuses to
+  // run either file if the CDN ever serves different bytes. When upgrading,
+  // recompute with:
+  //   curl -s <url> | openssl dgst -sha384 -binary | base64
+  var MARKDOWN_SCRIPTS = [
+    {
+      src: "https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js",
+      integrity: "sha384-948ahk4ZmxYVYOc+rxN1H2gM1EJ2Duhp7uHtZ4WSLkV4Vtx5MUqnV+l7u9B+jFv+"
+    },
+    {
+      src: "https://cdn.jsdelivr.net/npm/dompurify@3.5.1/dist/purify.min.js",
+      integrity: "sha384-0wW2WsM7JTc/TTsxe+kNSzU+dvZH64ADzDeTAofsegjyZ0zHFqR13c2PNlRYidAV"
+    }
+  ];
   var markedReady = false;
 
-  function loadMarked(cb) {
+  function loadScript(spec, done) {
     var s = document.createElement("script");
-    s.src = "https://cdn.jsdelivr.net/npm/marked@15/marked.min.js";
-    s.onload = function () {
-      if (window.marked) {
-        window.marked.setOptions({ breaks: true, gfm: true });
-        markedReady = true;
-      }
-      cb();
-    };
-    s.onerror = function () { cb(); };
+    s.src = spec.src;
+    s.integrity = spec.integrity;
+    s.crossOrigin = "anonymous";
+    s.onload = done;
+    s.onerror = done;
     document.head.appendChild(s);
   }
 
+  function loadMarked(cb) {
+    var pending = MARKDOWN_SCRIPTS.length;
+    MARKDOWN_SCRIPTS.forEach(function (spec) {
+      loadScript(spec, function () {
+        if (--pending > 0) return;
+        // Markdown rendering is only enabled when the sanitizer loaded too;
+        // otherwise replies fall back to escaped plain text.
+        if (window.marked && window.DOMPurify) {
+          window.marked.setOptions({ breaks: true, gfm: true });
+          markedReady = true;
+        }
+        cb();
+      });
+    });
+  }
+
   function renderMarkdown(text) {
-    if (markedReady && window.marked) {
-      return window.marked.parse(text);
+    if (markedReady) {
+      // marked does not sanitize: strip scripts, event handlers and
+      // javascript: URLs from model output before it reaches innerHTML.
+      return window.DOMPurify.sanitize(window.marked.parse(text));
     }
     var escaped = text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     return "<p>" + escaped.replace(/\n/g, "<br>") + "</p>";
