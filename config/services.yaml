@@ -61,7 +61,7 @@
     - Rex Agents:
         href: http://metrics.your-tailnet.ts.net:3000/d/rex-agents/rex-agents
         icon: mdi-robot-outline
-        description: Coding agents. Answer them in the Rex app
+        description: Agent status in Grafana. Rex has no web page; use the Rex app
         widget:
           type: prometheusmetric
           url: http://100.64.0.5:9090 # tailnet or LAN IP of your Prometheus
